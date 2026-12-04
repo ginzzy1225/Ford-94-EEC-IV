@@ -71,6 +71,24 @@ with sync_playwright() as p:
     lk = page.inner_text("#lookupOut"); assert "RICH" in lk and "missed step" in lk, lk
     page.click("#v-lookup .back")
 
+    page.click("[data-go=probe]"); page.click("#btnProbe")
+    page.wait_for_function("document.querySelector('#probeStatus').textContent.startsWith('Done')", timeout=60000)
+    pr = page.inner_text("#probeResult"); print("PROBE:", pr.replace("\n", " | ")[:200])
+    assert "sending live data" in pr and "Ford frames" in pr and "answered the hello" in pr, pr
+    page.screenshot(path="/tmp/web_probe.png", full_page=True)
+    with page.expect_download() as d:
+        page.locator("#probeHistory [data-pexport]").first.click()
+    import json; pj = json.load(open(d.value.path()))
+    assert pj["verdict"]["kind"] == "talking" and pj["steps"][-1]["analysis"]["frames"] >= 2, pj["verdict"]
+    print("probe export ok:", len(pj["steps"]), "steps")
+    # Stop part-way through a second run
+    page.click("#btnProbe"); page.wait_for_timeout(400); page.click("#v-probe [data-stop]")
+    page.wait_for_function("document.querySelector('#probeStatus').textContent.startsWith('Stopped')", timeout=10000)
+    page.click("#btnProbe")  # the Nano must be free again after a stop
+    page.wait_for_function("document.querySelector('#probeStatus').textContent.startsWith('Done')", timeout=60000)
+    print("probe stop + rerun ok")
+    page.click("#v-probe .back")
+
     page.click("[data-go=history]")
     n = page.locator("#historyList [data-export]").count(); print("history entries:", n); assert n >= 4
     with page.expect_download() as d:

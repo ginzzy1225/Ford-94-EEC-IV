@@ -81,13 +81,13 @@ The 1994 7.5L pickup wiring diagram shows a data pair from the computer (pin 9, 
 
 **The catch:** almost all of this was done on European and South American Fords. Nobody has confirmed that a US 1994 truck computer speaks the same version of the protocol. The circuit numbers match (914/915), but only some computers have the CART chip. So the computer's catalog code, from its label, is the first thing to look up.
 
-**Hardware:** MAX485 modules have been bought (5 V, which matches the ELEGOO Nano: ATmega328P, CH340, USB-C). Planned wiring, not yet built:
+**Hardware:** MAX485 modules have been bought (5 V, which matches the ELEGOO Nano: ATmega328P, CH340, USB-C). Wiring:
 
 - The Nano's hardware serial port is used by USB, so the data link runs on AltSoftSerial (D8/D9). That's fine at 9600 and 19200.
-- MAX485 **RO** to Nano D8 and **DI** to D9 (AltSoftSerial's fixed pins). **RE and DE** jumpered together to D7, to switch between talking and listening. **VCC** to 5 V, **GND** to the GND rail, which already joins signal return. Drawing and pin table: [wiring.md](wiring.md#later-the-max485-data-link-module-phase-2-not-used-for-codes).
+- MAX485 **RO** to Nano D8 and **DI** to D9 (AltSoftSerial's fixed pins). **RE and DE** jumpered together to D7, to switch between talking and listening. **VCC** to 5 V, **GND** to the GND rail, which already joins signal return. Drawing and pin table: [wiring.md](wiring.md#the-max485-data-link-module-phase-2-not-used-for-codes).
 - **A and B** go to the tan/orange (914) and pink/light blue (915) wires. Polarity is unknown. Swapping them is harmless; it just won't talk until they're the right way round.
 - **Before connecting A and B:** with the key on, measure both data wires to ground. They should sit between 0 and 5 V. If either reads near 12 V, stop.
-- A new sketch mode (or a second sketch) would pass bytes between USB and the data link, so the laptop or tablet does the protocol work, the same split as the code reader.
+- **Built (2026-12-03):** firmware 1.1 adds `DCL LISTEN / SEND / CART` commands (protocol in the sketch's header), and the web app has a **Data link probe** screen that runs the Gate 2 sweep below. The firmware reports raw bytes; the page judges them, the same split as the code reader. Tested against a simulated computer (`tests/firmware/`), not yet on the van.
 
 **Path B, sensor taps.** This works no matter what the computer supports. A small board of voltage dividers and input protection feeds the Nano's inputs from the sensor wires, tapped in parallel without cutting anything. The 1994 7.5L pinout ([pinout-1994-7.5L.md](pinout-1994-7.5L.md)) lists every sensor wire by pin and color; Probst's pinout (p. 137) and sensor signal ranges (p. 217) give the starting list. For example, the computer flags the coolant sensor when its signal leaves 4–91% of the 5 V reference. This reads what the sensors say, but not values the computer calculates (fuel trim, spark advance). Others have landed on the same fallback ([ford-trucks.com](https://www.ford-trucks.com/forums/1036028-tuning-our-ford-obdi-eec-iv-qh-tweecer-others-2.html)).
 
@@ -97,8 +97,8 @@ The 1994 7.5L pickup wiring diagram shows a data pair from the computer (pin 9, 
 
 1. **Gate 1, look at the test connector: passed (2026-12-03).** The van's connector has the pink/light blue data wire (owner confirmed) and a tan/orange wire (seen in a photo), matching the pickup diagram. Next: confirm tan/orange in good light, and measure both data wires to ground with the key on (must be 0–5 V) before Gate 2.
 2. **Gate 2, does the computer answer?**
-    1. Look up the computer's catalog code (from its label) on EECTuning and in the open-source projects' notes. Does it have the CART chip?
-    2. With the MAX485 on the breadboard, send the doncreat0r-style handshake at 2400, 4800, 9600 and 19200 baud (8N2 as well as 8N1), in both A/B polarities. Remember it's request/response: silence on a passive listen proves nothing.
+    1. **Run the Data link probe screen** (owner's choice, 2026-12-03: probe first, label later). It listens at 9600, 19200, 4800 and 2400 (a computer left streaming shows up straight away), sends the doncreat0r hello ("Echo Module ID", 2400 baud, 2 stop bits) and, if the computer answers `01`, the "Go CART" request, then listens for frames at 9600 (and 19200, 4800, 2400 if needed). It also tries the hello at 9600, 19200 and 4800 with 2 stop bits. Frames are recognized by Ford's word check, so noise isn't mistaken for data. Run it with A/B one way, then swapped. Remember it's request/response: silence on a passive listen proves nothing.
+    2. If it's silent both ways: remove the module's 120 Ω resistor and run again, then look up the computer's catalog code (from its label) on EECTuning. Does it have the CART chip? The board photos show an Intel 8061 processor (P8061BH, date code 9331); some 8061 computers have CART and some don't, so the processor alone doesn't decide it.
     3. If the computer answers, decode the frames into values (Path A). If it never answers, try a FoCOM interface or a period scan tool and record its traffic. If that's not worth it, go to Path B.
 3. **Gate 3, is Path B worth it?** Only if the Phase 1 codes haven't found the problem and a sensor reading would settle it.
 

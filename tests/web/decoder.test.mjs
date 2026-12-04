@@ -1,5 +1,5 @@
 // The JavaScript decoder must decode every fixture exactly as the Python decoder did.
-// Run: node --test tests/web   (fixtures: python tests/web/make_fixtures.py)
+// Run: node --test tests/web/*.test.mjs   (fixtures: python tests/web/make_fixtures.py)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

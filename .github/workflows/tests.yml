@@ -1,4 +1,5 @@
-# Runs the decoder tests (Python, and the JavaScript port against the same fixtures) on every push.
+# Runs the decoder tests (Python, and the JavaScript port against the same fixtures) and the Nano
+# sketch's data-link probe test (compiled for the PC) on every push.
 name: Tests
 on:
   push:
@@ -28,3 +29,5 @@ jobs:
           git diff --exit-code web/js/codes.js
       - name: JavaScript decoder matches Python
         run: node --test tests/web/*.test.mjs
+      - name: Nano sketch, data link probe (runs on the PC)
+        run: sh tests/firmware/run.sh

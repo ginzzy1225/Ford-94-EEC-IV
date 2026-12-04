@@ -9,11 +9,12 @@ The scanner is a web page (`web/`) that runs in Chrome. It does the same tests a
 
 1. Install the [Arduino IDE](https://www.arduino.cc/en/software).
 2. Plug in the Nano (ELEGOO, ATmega328P, CH340, USB-C). Windows usually installs the CH340 driver itself. If no new COM port appears in Device Manager → Ports, install the CH340 driver (search "CH340 driver Windows").
-3. Open `arduino/eec_bridge/eec_bridge.ino`.
-4. Tools → Board → **Arduino Nano**. Tools → Processor → **ATmega328P** (if the upload fails with "not in sync", switch to **ATmega328P (Old Bootloader)** and try again). Tools → Port → the Nano's COM port.
-5. Upload. When it's done, the Nano's L light is off and the board is ready.
+3. Install the **AltSoftSerial** library (once): Tools → Manage Libraries, search "AltSoftSerial", Install. The sketch uses it for the data link probe; without it the upload fails with "AltSoftSerial.h: No such file".
+4. Open `arduino/eec_bridge/eec_bridge.ino`.
+5. Tools → Board → **Arduino Nano**. Tools → Processor → **ATmega328P** (if the upload fails with "not in sync", switch to **ATmega328P (Old Bootloader)** and try again). Tools → Port → the Nano's COM port.
+6. Upload. When it's done, the Nano's L light is off and the board is ready.
 
-Quick check without any wiring: Tools → Serial Monitor at **115200** baud. Within a second or two it prints `EECBRIDGE 1.0`, then a `K ...` line every half second. Close the Serial Monitor before using the web page (only one program can use the port).
+Quick check without any wiring: Tools → Serial Monitor at **115200** baud. Within a second or two it prints `EECBRIDGE 1.1 DCL`, then a `K ...` line every half second. Close the Serial Monitor before using the web page (only one program can use the port).
 
 ## 2. Bench-test it on the desktop
 
@@ -54,6 +55,8 @@ Then:
 
 **In the field:** follow the hookup guide's session order ([.claude/skills/hookup/SKILL.md](../.claude/skills/hookup/SKILL.md), step 0). Keep the tablet on the dash where you can see it during the running test; the screen stays awake while a test runs.
 
+**Data link probe** (Gate 2 in the tablet plan): finds out whether the engine computer will send live data. Needs the MAX485 on the board ([wiring.md](wiring.md#the-max485-data-link-module-phase-2-not-used-for-codes)) and the firmware above (version 1.1). Do the meter check on the two data wires first, then follow the checklist on the probe screen. It takes under a minute, saves each run, and tells you what to try next. Export the run and share it either way: the bytes are what the next step (decoding) works from.
+
 **Saving results:** every test is saved on the tablet (History). Export sends a `.json` file you can share (email, Drive) and replay on the desktop: `python pc/eec_scan.py --replay file.json`.
 
 ### If the tablet can't connect
@@ -73,12 +76,13 @@ GitHub Pages is free for **public** repos. A private repo needs a paid GitHub pl
 
 ## Tests
 
-`.github/workflows/tests.yml` runs the first two on every push and pull request.
+`.github/workflows/tests.yml` runs the first two and the firmware test on every push and pull request.
 
 ```
 python -m unittest discover tests                   # Python decoder
 node --test tests/web/*.test.mjs                     # JS decoder = Python decoder, on shared fixtures
 python tests/web/make_fixtures.py                    # rebuild those fixtures after changing the decoder
 python tests/web/browser_demo.py                     # whole app in headless Chrome against the demo (needs playwright)
+sh tests/firmware/run.sh                             # the Nano sketch, run on the PC against a pretend computer (needs g++)
 python tools/gen_codes_js.py                         # after editing pc/ford_codes.py
 ```

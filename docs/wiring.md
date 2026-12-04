@@ -97,9 +97,9 @@ On Windows the port is something like `COM4` (Device Manager → Ports). Clones 
 - Key OFF before plugging the wires in or pulling them out.
 - The reader adds about 7 mA to the STO line. Probst warns against anything that draws more than 0.5 A there (p. 219), so don't substitute a test light with a big bulb.
 
-## Later: the MAX485 data-link module (Phase 2, not used for codes)
+## The MAX485 data-link module (Phase 2, not used for codes)
 
-A 5 V MAX485 RS-485 module is planned for reading live data over the computer's data link. It isn't part of the code reader, and no firmware drives it yet, so leave it off the board for code reading. Its three Nano pins (D7, D8, D9) don't touch the code-reader wiring, so it can be added later without changing anything above. The plan and the test steps are in [plan-android-tablet.md](plan-android-tablet.md) (Phase 2, Path A).
+A 5 V MAX485 RS-485 module connects the Nano to the computer's data link. The firmware (version 1.1) uses it for the **Data link probe** screen, which finds out whether the computer will send live data. It isn't needed for reading codes, and its three Nano pins (D7, D8, D9) don't touch the code-reader wiring, so it can stay on the board or come off without changing anything above. The firmware keeps the module's driver off (D7 low) except for the moment it sends a request. The plan and the test steps are in [plan-android-tablet.md](plan-android-tablet.md) (Phase 2, Path A).
 
 ![Full board with the MAX485: the code reader as above, plus the MAX485 module connecting the two data wires to Nano pins D7, D8 and D9](img/breadboard-wiring-max485.svg)
 
@@ -115,7 +115,7 @@ A 5 V MAX485 RS-485 module is planned for reading live data over the computer's 
 
 Notes:
 
-- **AltSoftSerial** (an Arduino library) always uses D8 and D9 on a Nano. It handles 9600–19200 baud more reliably than the built-in SoftwareSerial. The Nano's hardware serial port stays on USB.
+- **AltSoftSerial** (an Arduino library) always uses D8 and D9 on a Nano. It handles 2400–19200 baud more reliably than the built-in SoftwareSerial. The Nano's hardware serial port stays on USB. Install it once in the Arduino IDE (Tools → Manage Libraries → "AltSoftSerial") before uploading the sketch.
 - **Join RE and DE** with a short jumper on the module's header, so one Nano pin drives both.
 - **Terminating resistor:** most of these modules have a 120 Ω resistor across A and B, usually a small surface-mount part marked "121". It's meant for long networks and may load a short vehicle link. Leave it on at first. If the computer never answers at any speed or polarity, removing it is one of the things to try.
 - **Before connecting A and B:** with the key on, measure each data wire to ground. Both must read between 0 and 5 V. If either reads near 12 V, don't connect.

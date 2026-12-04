@@ -8,6 +8,7 @@
 // All three deliver parsed bridge messages to onMessage and take sti(true/false).
 
 import { parseLine, buildEdges } from "./decoder.js";
+import { ECHO_ID, GO_CART, makeFrame, toHex } from "./dcl.js";
 
 const BAUD = 115200;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -225,7 +226,7 @@ export class DemoTransport {
   }
 
   async open() {
-    this.onMessage({ kind: "INFO", text: "EECBRIDGE 1.0 (demo)" });
+    this.onMessage({ kind: "INFO", text: "EECBRIDGE 1.1 DCL (demo)" });
     this.timer = setInterval(() => this.pump(), 20);
   }
 
@@ -271,6 +272,74 @@ export class DemoTransport {
     }
     this.stiOn = on;
     this.onMessage({ kind: "INFO", text: `OK STI ${on ? 1 : 0}` });
+  }
+
+  // Text commands, as the real Nano takes them. The pretend computer has the data link: it
+  // answers the Ford hello at 2400 baud and then streams frames at 9600.
+  async write(text) {
+    for (const raw of text.split("\n")) {
+      const t = raw.trim();
+      if (!t) continue;
+      const p = t.split(/\s+/);
+      if (p[0] === "STI") await this.sti(p[1] === "1");
+      else if (p[0] === "PING") this.info("PONG");
+      else if (t === "DCL STOP") { if (this.dclBusy) this.dclStop = true; else this.info("OK DCL STOP"); }
+      else if (p[0] === "DCL" && this.dclBusy) this.info(`ERR BUSY ${t}`);
+      else if (p[0] === "DCL" && ["LISTEN", "SEND", "CART"].includes(p[1])) this.dcl(p);
+      else this.info(`ERR ${t}`);
+    }
+  }
+
+  info(text) {
+    this.onMessage({ kind: "INFO", text });
+  }
+
+  async dcl(p) {
+    const DEMO_FASTER = 4; // the demo runs the probe 4x faster than the real thing
+    const [, op, baudText] = p;
+    const baud = Number(baudText);
+    const t0 = performance.now();
+    const ms = () => Math.floor((performance.now() - t0) * DEMO_FASTER);
+    let count = 0;
+    const wait = async (forMs) => {
+      const end = performance.now() + forMs / DEMO_FASTER;
+      while (performance.now() < end && !this.dclStop) await sleep(10);
+    };
+    const listen = async (forMs, at) => {
+      const end = performance.now() + forMs / DEMO_FASTER;
+      let id = 0;
+      while (performance.now() < end && !this.dclStop) {
+        await sleep(40);
+        if (this.dclStreaming && at === 9600) {
+          const bytes = makeFrame(id++, 0x40, [[0x2c, 0x1], [0xb5, 0x0], [0x7a, 0x3]]);
+          count += bytes.length;
+          this.info(`DCL RX ${ms()} ${toHex(bytes)}`);
+        }
+      }
+    };
+    this.dclBusy = true;
+    this.dclStop = false;
+    this.info(`DCL BEGIN ${op} ${baud}`);
+    let status = "DONE";
+    if (op === "LISTEN") {
+      await listen(Number(p[3]), baud);
+    } else if (op === "SEND") {
+      this.info(`DCL TX ${baud} ${p[3] === "2" ? 2 : 1} ${p.slice(5).join("")}`);
+      await listen(Number(p[4]), baud);
+    } else {
+      this.info(`DCL TX 2400 2 ${ECHO_ID}`);
+      await wait(60);
+      this.info(`DCL RX ${ms()} 01`);
+      count++;
+      this.info(`DCL ECHO ${ms()}`);
+      this.info(`DCL TX 2400 2 ${GO_CART}`);
+      this.dclStreaming = true;
+      await listen(Number(p[3]), baud);
+    }
+    if (this.dclStop) status = "STOPPED";
+    this.info(`DCL END ${op} ${count} ${status}`);
+    this.dclBusy = false;
+    this.dclStop = false;
   }
 
   async close() {

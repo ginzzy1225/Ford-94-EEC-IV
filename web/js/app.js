@@ -2,6 +2,7 @@
 import { Timing, decode, edgesToPulses, LiveKoer, codesStarted, recordingState, FIRST_PULSE_MS } from "./decoder.js";
 import { describe, testsFor, OPERATOR_STEP_CODES } from "./codes.js";
 import { WebSerialTransport, Ch340UsbTransport, DemoTransport, support } from "./transport.js";
+import { PLAN, PLAN_IF_ECHO, parseDcl, analyze, looksLikeCart, verdict, stepTimeout, toHex } from "./dcl.js";
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -11,6 +12,7 @@ const state = {
   transport: null,
   demo: false,
   bannerSeen: false,
+  bannerText: "",
   nowMs: null, // the bridge's clock
   sto: null,
   stiOn: false,
@@ -86,7 +88,10 @@ function onMessage(msg) {
     benchRefresh();
   } else if (msg.kind === "INFO" && msg.text.startsWith("EECBRIDGE")) {
     state.bannerSeen = true;
+    state.bannerText = msg.text;
     setPill();
+  } else if (msg.kind === "INFO" && (msg.text.startsWith("DCL ") || msg.text.startsWith("ERR"))) {
+    probeLine(msg.text);
   } else if (msg.kind === "WARN") {
     toast(msg.text);
     if (state.busy && msg.text.includes("STI TIMEOUT")) {
@@ -186,6 +191,7 @@ function go(view) {
   if (view === "history") renderHistory();
   if (view === "clear") renderClearLast();
   if (view === "bench") benchRefresh();
+  if (view === "probe") renderProbeHistory();
   window.scrollTo(0, 0);
 }
 let currentView = "home";
@@ -487,6 +493,147 @@ $("btnLookup").addEventListener("click", () => {
   }).join("");
 });
 $("lookupIn").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnLookup").click(); });
+
+// ---------------------------------------------------------------- data link probe
+// Runs the steps in dcl.js PLAN one at a time: send the command, collect the Nano's DCL lines
+// until "DCL END", then judge the bytes. Stops early once Ford data frames turn up.
+const PKEY = "eec.dcl.v1";
+const probe = { cur: null };
+
+function probeLine(text) {
+  const c = probe.cur;
+  if (!c) return;
+  if (text.startsWith("ERR")) { c.err = text; c.done = true; return; }
+  const m = parseDcl(text);
+  if (!m) return;
+  if (m.type === "TX") c.lines.push(`sent ${m.hex} at ${m.baud}, ${m.stop} stop bit${m.stop > 1 ? "s" : ""}`);
+  else if (m.type === "RX") {
+    c.rx.push(...m.bytes);
+    c.lines.push(`${m.ms} ms: ${m.bytes.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(" ")}`);
+  } else if (m.type === "ECHO") { c.echo = true; c.lines.push(`${m.ms} ms: computer answered the hello`); }
+  else if (m.type === "END") { c.status = m.status; c.done = true; }
+  renderProbeLog();
+}
+
+function renderProbeLog() {
+  const el = $("probeLog");
+  const c = probe.cur;
+  if (!c) return;
+  el.classList.remove("hidden");
+  el.style.whiteSpace = "pre-wrap";
+  el.textContent = `${c.label}\n` + (c.lines.slice(-40).join("\n") || "(listening...)");
+  el.scrollTop = el.scrollHeight;
+}
+
+function stepText(s) {
+  const a = s.analysis;
+  if (s.err) return escapeHtml(s.err);
+  if (s.status === "NOECHO") return "no answer to the hello";
+  if (s.status !== "DONE" && s.status !== "STOPPED") return escapeHtml(s.status || "no reply from the Nano");
+  const parts = [];
+  if (s.echo) parts.push("<b>answered the hello</b>");
+  parts.push(a.bytes ? `${a.bytes} bytes` : "silent");
+  if (a.frames) parts.push(`<b>${a.frames} Ford frames</b>`);
+  else if (a.bytes >= 8) parts.push(`${Math.round(a.parity * 100)}% pass the Ford check`);
+  if (s.status === "STOPPED") parts.push("stopped");
+  return parts.join(", ");
+}
+
+function renderProbeResult(run) {
+  const v = run.verdict;
+  $("probeResult").innerHTML = `
+    ${v ? `<div class="verdict ${v.kind}"><h3>${escapeHtml(v.title)}</h3><div>${escapeHtml(v.text)}</div></div>` : ""}
+    <table class="steps">${run.steps.map((s) => `<tr><td>${escapeHtml(s.label)}</td><td>${stepText(s)}</td></tr>`).join("")}</table>
+    <p class="muted">Wiring: ${escapeHtml(run.wiring)}${run.demo ? " (demo)" : ""}</p>`;
+}
+
+function loadProbeRuns() {
+  try { return JSON.parse(localStorage.getItem(PKEY) || "[]"); } catch (e) { return []; }
+}
+
+function renderProbeHistory() {
+  const runs = loadProbeRuns();
+  const el = $("probeHistory");
+  if (!runs.length) { el.innerHTML = `<p class="muted">No probe runs yet.</p>`; return; }
+  el.innerHTML = runs.map((r) => `
+    <div style="padding:8px 0;border-top:1px solid var(--line)">
+      <b>${escapeHtml(r.verdict ? r.verdict.title : "Stopped")}</b>${r.demo ? ' <span class="pill demo">demo</span>' : ""}
+      <div class="muted">${new Date(r.date).toLocaleString()} &middot; ${escapeHtml(r.wiring)}</div>
+      <div class="row" style="margin-top:6px">
+        <button data-pexport="${r.id}">Export</button>
+        <button class="danger" data-pdel="${r.id}">Delete</button>
+      </div>
+    </div>`).join("");
+  el.querySelectorAll("[data-pexport]").forEach((b) => b.addEventListener("click", () => {
+    const r = loadProbeRuns().find((x) => String(x.id) === b.dataset.pexport);
+    if (r) exportFile(`eec_dcl_probe_${r.date.replace(/[:.]/g, "-")}.json`, r);
+  }));
+  el.querySelectorAll("[data-pdel]").forEach((b) => b.addEventListener("click", () => {
+    if (!confirm("Delete this probe run?")) return;
+    const rest = loadProbeRuns().filter((x) => String(x.id) !== b.dataset.pdel);
+    try { localStorage.setItem(PKEY, JSON.stringify(rest)); } catch (e) { /* ignore */ }
+    renderProbeHistory();
+  }));
+}
+
+async function runProbe() {
+  const fwOld = !state.demo && state.bannerText && !state.bannerText.includes("DCL");
+  $("probeFw").classList.toggle("hidden", !fwOld);
+  if (fwOld) { $("probeStatus").textContent = "Update the Nano's program first (see the note above)."; return; }
+  const wiring = document.querySelector('input[name="probeWiring"]:checked').value;
+  const run = { id: Date.now(), date: new Date().toISOString(), demo: state.demo, wiring,
+    firmware: state.bannerText, steps: [], verdict: null };
+  $("probeLog").textContent = "";
+  await runTest("probe", "probeStatus", async () => {
+    const plan = [...PLAN];
+    let extraAdded = false;
+    try {
+      for (let i = 0; i < plan.length; i++) {
+        const st = plan[i];
+        $("probeStatus").textContent = `Step ${i + 1} of ${plan.length}: ${st.label}...`;
+        probe.cur = { label: st.label, cmd: st.cmd, rx: [], lines: [], echo: false, done: false, status: null, err: null };
+        renderProbeLog();
+        await state.transport.write(st.cmd + "\n");
+        let finished;
+        try {
+          finished = await waitFor(() => probe.cur.done, stepTimeout(st.cmd));
+        } catch (e) {
+          if (e instanceof Aborted && state.transport) {
+            await state.transport.write("DCL STOP\n").catch(() => {});
+            await sleep(300);
+          }
+          throw e;
+        }
+        const c = probe.cur;
+        if (c.err && c.err.startsWith("ERR DCL")) {
+          $("probeFw").classList.remove("hidden");
+          throw new Error("the Nano's program is too old for the probe (see the note above)");
+        }
+        if (!finished) c.status = "no reply from the Nano";
+        c.analysis = analyze(c.rx);
+        run.steps.push({ label: c.label, cmd: c.cmd, echo: c.echo, status: c.status, err: c.err,
+          rx: toHex(c.rx), lines: c.lines, analysis: c.analysis });
+        renderProbeResult(run);
+        if (looksLikeCart(c.analysis)) break;
+        if (st.hello && c.echo && !extraAdded) { plan.push(...PLAN_IF_ECHO); extraAdded = true; }
+      }
+      run.verdict = verdict(run.steps);
+      renderProbeResult(run);
+      $("probeStatus").textContent = "Done. Key OFF before unplugging the data wires.";
+      beep(660, 200, 1);
+    } finally {
+      probe.cur = null;
+      if (run.steps.length) {
+        const runs = loadProbeRuns();
+        runs.unshift(run);
+        try { localStorage.setItem(PKEY, JSON.stringify(runs.slice(0, 30))); }
+        catch (e) { toast("Couldn't save this run on the tablet. Export it from the log instead."); }
+        renderProbeHistory();
+      }
+    }
+  });
+}
+$("btnProbe").addEventListener("click", runProbe);
 
 // ---------------------------------------------------------------- history
 const HKEY = "eec.history.v1";

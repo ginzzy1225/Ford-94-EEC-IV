@@ -64,6 +64,16 @@ input[type=text] { font: inherit; padding: 10px 12px; border-radius: 10px; borde
 #cue h2 { font-size: 40px; line-height: 1.15; margin: 0 0 16px; }
 #cue p { font-size: 22px; max-width: 640px; margin: 0 0 24px; }
 #cue button { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.5); }
+.row label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.row label input { width: 22px; height: 22px; }
+.verdict { border-left: 6px solid var(--muted); padding: 8px 12px; margin: 10px 0; background: var(--bg); border-radius: 8px; }
+.verdict h3 { margin: 0 0 4px; font-size: 18px; }
+.verdict.talking { border-color: var(--good); }
+.verdict.answered { border-color: var(--accent); }
+.verdict.noise { border-color: var(--warn); }
+.verdict.silent { border-color: var(--bad); }
+table.steps { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.steps td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
 .hidden { display: none !important; }
 .back { margin-bottom: 12px; }
 footer { color: var(--muted); font-size: 13px; text-align: center; padding: 16px; }
@@ -97,6 +107,7 @@ footer { color: var(--muted); font-size: 13px; text-align: center; padding: 16px
       <button data-go="wiggle">Wiggle test<small>Find intermittent wiring</small></button>
       <button data-go="lookup">Code lookup<small>What a code means</small></button>
       <button data-go="history">History<small>Saved tests, export</small></button>
+      <button data-go="probe">Data link probe<small>Will it send live data?</small></button>
     </div>
   </section>
 
@@ -187,6 +198,36 @@ footer { color: var(--muted); font-size: 13px; text-align: center; padding: 16px
       <h2>Code lookup</h2>
       <div class="row"><input type="text" id="lookupIn" inputmode="numeric" placeholder="e.g. 212 536"><button class="primary" id="btnLookup">Look up</button></div>
       <ul class="codes" id="lookupOut"></ul>
+    </div>
+  </section>
+
+  <!-- DATA LINK PROBE -->
+  <section id="v-probe" class="hidden">
+    <button class="back" data-go="home">&larr; Back</button>
+    <div class="card">
+      <h2>Data link probe</h2>
+      <p class="muted">Asks the engine computer, over the two data wires, whether it will send live data. It only sends Ford's "hello" requests and listens; it can't change the computer. Takes under a minute.</p>
+      <p class="warn hidden" id="probeFw">The Nano needs the updated program (version 1.1) for this. Upload <code>eec_bridge</code> again from the desktop; it now needs the AltSoftSerial library (see docs/wiring.md).</p>
+      <ol class="check">
+        <li><b>Meter check first.</b> Key ON, meter black lead on ground: the tan/orange and the pink/light blue data wires must each read between 0 and 5 V. If either reads near 12 V, stop and don't connect.</li>
+        <li>MAX485 on the board: RO to D8, DI to D9, RE and DE together to D7, VCC to 5V, GND to the ground rail.</li>
+        <li>Key OFF. Connect A and B to the two data wires. Keep the signal-return (gray/red) ground tie connected.</li>
+        <li>Key ON, engine off. Then Start.</li>
+      </ol>
+      <p><b>How A and B are connected:</b></p>
+      <div class="row" style="margin-bottom:10px">
+        <label><input type="radio" name="probeWiring" value="A=tan/orange, B=pink/lt blue" checked> A on tan/orange, B on pink/light blue</label>
+        <label><input type="radio" name="probeWiring" value="A=pink/lt blue, B=tan/orange"> Swapped</label>
+      </div>
+      <div class="row"><button class="primary" id="btnProbe">Start</button><button class="danger hidden" data-stop>Stop</button></div>
+      <p class="status" id="probeStatus"></p>
+      <div id="probeResult"></div>
+      <div class="log hidden" id="probeLog"></div>
+    </div>
+    <div class="card">
+      <h2>Past probe runs</h2>
+      <p class="muted">Saved on this tablet. Export a run to share it or to decode it later.</p>
+      <div id="probeHistory"></div>
     </div>
   </section>
 

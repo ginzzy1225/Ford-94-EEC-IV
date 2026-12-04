@@ -1,9 +1,9 @@
 // Offline support: the app shell is cached on first load, so the scanner opens at a campsite with
 // no signal. Bump VERSION when files change so tablets pick up the new version.
-const VERSION = "eec-v2";
+const VERSION = "eec-v3";
 const NETWORK_WAIT_MS = 3000;
 const FILES = ["./", "index.html", "manifest.webmanifest", "js/app.js", "js/decoder.js", "js/codes.js",
-  "js/transport.js", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png"];
+  "js/transport.js", "js/dcl.js", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
