@@ -63,7 +63,7 @@ test("verdicts", () => {
 
 test("every plan step has a sensible time limit and a valid command", () => {
   for (const s of PLAN) {
-    assert.match(s.cmd, /^DCL (LISTEN|SEND|CART) \d+ /);
+    assert.match(s.cmd, /^DCL (LISTEN|SEND|CART|GO) \d+ /);
     const t = stepTimeout(s.cmd);
     assert.ok(t > 1000 && t < 20000, `${s.cmd} -> ${t}`);
   }

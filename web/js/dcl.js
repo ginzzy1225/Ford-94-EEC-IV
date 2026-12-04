@@ -76,7 +76,9 @@ export function looksLikeCart(a) {
 }
 
 // The probe, step by step. Listening first (a computer left streaming will show up straight
-// away), then the Ford hello at every speed. extraIfEcho runs only if the hello got an answer
+// away), then the Ford hello, then the start request without a hello, then the hello at other
+// speeds. Ford's CART chapter lists 2400, 4800, 9600 and 19200 baud; the hello itself is UART
+// mode: 8 data bits, 2 stop bits. extraIfEcho runs only if the hello got an answer
 // but no frames followed.
 export const PLAN = [
   { label: "Listen at 9600", cmd: "DCL LISTEN 9600 1500" },
@@ -84,6 +86,9 @@ export const PLAN = [
   { label: "Listen at 4800", cmd: "DCL LISTEN 4800 1000" },
   { label: "Listen at 2400", cmd: "DCL LISTEN 2400 1000" },
   { label: "Ford hello (2400), then stream at 9600", cmd: "DCL CART 9600 3000 3", hello: true },
+  // Two other open-source readers skip the hello and send "Go CART" straight away.
+  { label: "Start request (no hello), listen at 9600", cmd: "DCL GO 9600 1500 2" },
+  { label: "Start request (no hello), listen at 2400", cmd: "DCL GO 2400 1500 2" },
   { label: "Hello at 9600, 2 stop bits", cmd: `DCL SEND 9600 2 1000 ${ECHO_ID}` },
   { label: "Hello at 19200, 2 stop bits", cmd: `DCL SEND 19200 2 1000 ${ECHO_ID}` },
   { label: "Hello at 4800, 2 stop bits", cmd: `DCL SEND 4800 2 1000 ${ECHO_ID}` },
@@ -100,6 +105,7 @@ export function stepTimeout(cmd) {
   if (p[1] === "LISTEN") return Number(p[3]) + 3000;
   if (p[1] === "SEND") return Number(p[4]) + 3000;
   if (p[1] === "CART") return Number(p[3]) + Number(p[4] || 3) * 1300 + 3000;
+  if (p[1] === "GO") return (Number(p[3]) + 300) * Number(p[4] || 2) + 3000;
   return 10000;
 }
 

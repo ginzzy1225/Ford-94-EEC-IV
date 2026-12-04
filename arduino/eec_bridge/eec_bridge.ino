@@ -44,6 +44,10 @@
 //     DCL CART <baud> <ms> [tries]              Ford hello at 2400 baud, 2 stop bits ("Echo Module
 //                                               ID"); if the computer answers 01, ask it to start
 //                                               streaming ("Go CART") and listen at <baud>
+//     DCL GO <baud> <ms> [tries]                send "Go CART" straight away (no hello) at 2400
+//                                               baud, 2 stop bits, then listen at <baud>; the way
+//                                               babroval/ford-eec-iv-diagnostic and
+//                                               flxkrmr/eec-iv-reader-arduino start the link
 //     DCL STOP                                  end the step in progress
 //   Nano -> laptop
 //     DCL BEGIN <op> <baud>
@@ -332,6 +336,19 @@ void handleDcl(char *args, const char *original) {
     dclUse(baud);  // switch right away: the computer starts streaming at the new speed
     dclListen(ms, t0, -1, count);
     dclEnd(F("CART"), count, F("DONE"));
+  } else if (strcmp(op, "GO") == 0 && okBaud(baud) && a2) {
+    unsigned long ms = min((unsigned long)atol(a2), DCL_MAX_LISTEN_MS);
+    char *a3 = strtok(NULL, " ");
+    int tries = a3 ? constrain(atoi(a3), 1, 10) : 2;
+    dclBegin(F("GO"), baud);
+    unsigned long t0 = millis();
+    for (int i = 0; i < tries && count == 0 && !dclAbort; i++) {
+      dclUse(2400);
+      dclSend(DCL_GO_CART, sizeof(DCL_GO_CART), 2);
+      dclUse(baud);
+      dclListen(ms, t0, -1, count);
+    }
+    dclEnd(F("GO"), count, F("DONE"));
   } else {
     Serial.print(F("ERR "));
     Serial.println(original);

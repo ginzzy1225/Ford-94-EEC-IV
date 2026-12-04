@@ -6,6 +6,7 @@
 
 struct SimEec {
   bool answers = true;         // false = a computer without the data link
+  bool answersHello = true;    // false = ignores the hello but still starts on Go CART
   bool streaming = false;
   long streamBaud = 9600;
   std::vector<uint8_t> heard;  // bytes the Nano sent, as received on the wire
@@ -30,7 +31,7 @@ struct SimEec {
     static const uint8_t echo[11] = {0, 0, 0, 0, 0, 0x01, 0x82, 0, 0, 0, 0x83};
     static const uint8_t go[11] = {0, 0, 0, 0, 0, 0x01, 0x04, 0, 0, 0, 0x05};
     if (!answers || baud != 2400) return;
-    if (endsWith(echo, 11)) replies.push_back({sim_us + 15000, 0x01, 2400});
+    if (answersHello && endsWith(echo, 11)) replies.push_back({sim_us + 15000, 0x01, 2400});
     if (endsWith(go, 11)) { streaming = true; nextFrameUs = sim_us + 30000; }
   }
   // Frame: sync word 00 00, frame-ID word, two data words; each word's high nibble is parity.

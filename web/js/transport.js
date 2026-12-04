@@ -285,7 +285,7 @@ export class DemoTransport {
       else if (p[0] === "PING") this.info("PONG");
       else if (t === "DCL STOP") { if (this.dclBusy) this.dclStop = true; else this.info("OK DCL STOP"); }
       else if (p[0] === "DCL" && this.dclBusy) this.info(`ERR BUSY ${t}`);
-      else if (p[0] === "DCL" && ["LISTEN", "SEND", "CART"].includes(p[1])) this.dcl(p);
+      else if (p[0] === "DCL" && ["LISTEN", "SEND", "CART", "GO"].includes(p[1])) this.dcl(p);
       else this.info(`ERR ${t}`);
     }
   }
@@ -326,6 +326,10 @@ export class DemoTransport {
     } else if (op === "SEND") {
       this.info(`DCL TX ${baud} ${p[3] === "2" ? 2 : 1} ${p.slice(5).join("")}`);
       await listen(Number(p[4]), baud);
+    } else if (op === "GO") {
+      this.info(`DCL TX 2400 2 ${GO_CART}`);
+      this.dclStreaming = true;
+      await listen(Number(p[3]), baud);
     } else {
       this.info(`DCL TX 2400 2 ${ECHO_ID}`);
       await wait(60);

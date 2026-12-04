@@ -68,6 +68,21 @@ int main() {
   CHECK(tx == 2, "tries the hello twice");
   CHECK(!has(o, "0000000000010400000005"), "no Go CART without an answer");
 
+  reset(true);
+  sim_eec.answersHello = false;
+  o = run("DCL CART 9600 500 2", 4000);
+  CHECK(has(o, "NOECHO"), "a computer that ignores the hello fails the CART step...");
+  o = run("DCL GO 9600 500", 2000);
+  printf("--- GO, computer ignores the hello:\n%s", o.c_str());
+  CHECK(has(o, "DCL TX 2400 2 0000000000010400000005") && has(o, "DCL RX"), "...but GO gets it streaming");
+  CHECK(has(o, "DCL END GO") && has(o, " DONE") && sim_pins[7] == 0, "GO ends with the driver off");
+
+  reset(false);
+  o = run("DCL GO 9600 300 2", 2000);
+  int gotx = 0;
+  for (size_t p = 0; (p = o.find("DCL TX", p)) != std::string::npos; p++) gotx++;
+  CHECK(gotx == 2 && has(o, "DCL END GO 0 DONE"), "GO on a silent computer tries twice and ends");
+
   reset(false);
   o = run("DCL LISTEN 19200 300", 600);
   CHECK(has(o, "DCL BEGIN LISTEN 19200") && has(o, "DCL END LISTEN 0 DONE"), "listen on a silent line");
