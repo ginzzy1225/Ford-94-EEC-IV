@@ -9,7 +9,7 @@ Three wires run from the self-test connector under the hood to an Arduino Nano (
 - **Erase memory codes** (Ford's method)
 - **Wiggle test**, key on or engine running: beeps when the computer sees a fault while you wiggle wiring
 
-The self-test wires carry codes only, not live data like rpm or temperatures. Live data over the computer's separate data link is a later, unproven phase ([docs/plan-android-tablet.md](docs/plan-android-tablet.md)); the web app's **Data link probe** checks whether this computer supports it (needs the MAX485 module and firmware 1.1).
+The self-test wires carry codes only, not live data like rpm or temperatures. Live data over the computer's separate data link is a later, unproven phase ([docs/plan-android-tablet.md](docs/plan-android-tablet.md)); the web app's **Data link probe** checks whether this computer supports it (needs the MAX485 module and firmware 1.1). What's known about the link and how far to take it: [docs/data-link.md](docs/data-link.md).
 
 This is adapted from [xj-scanner](https://github.com/MZULALI/xj-scanner), which reads 1991–95 Jeep computers. The setup, the agent guides and the approach come from there. The Ford side is new.
 

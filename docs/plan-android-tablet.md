@@ -96,6 +96,8 @@ The 1994 7.5L pickup wiring diagram shows a data pair from the computer (pin 9, 
 
 **Path C, the J3 port.** The QuarterHorse plugs into the computer's service port and can log any value in memory at over 20 samples a second ([Moates](https://moates.net/datalog-and-reflash-c-97.html)). It only works if software support exists for this specific computer, which isn't guaranteed ([Moates support](https://support.moates.net/tag/qh1/feed)). It's listed so the choice is complete.
 
+**How far to take it:** the stages after Gate 2 (identify the computer over the wire, live dashboard, codes over the link, memory reads, load/execute research on a spare computer, J3 tuning), what Ford's CART chapter establishes, and the safety rules are in [data-link.md](data-link.md).
+
 **Decision gates:**
 
 1. **Gate 1, look at the test connector: passed (2026-12-03).** The van's connector has the pink/light blue data wire (owner confirmed) and a tan/orange wire (seen in a photo), matching the pickup diagram. Next: confirm tan/orange in good light, and measure both data wires to ground with the key on (must be 0–5 V) before Gate 2.

@@ -14,6 +14,9 @@ test("parity check matches doncreat0r's VPARITY", () => {
     }
   }
   assert.ok(!parityOk(0, 0), "a sync word never passes, so it can't be mistaken for data");
+  // Ford's worked example (CART chapter, figure 7-18): word 252F, parity nibble 2.
+  assert.ok(parityOk(0x2f, 0x25));
+  assert.ok(!parityOk(0x2f, 0x35));
 });
 
 test("a real-looking stream is recognized", () => {
