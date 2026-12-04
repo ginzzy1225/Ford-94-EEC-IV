@@ -4,7 +4,22 @@ Transcribed from *1994 Engine Performance Wiring Diagrams – Truck*, Fig. 21, "
 
 > **This is the 1994 7.5L pickup, not the E-350 van.** No van-specific diagram has been found. The van uses the same 7.5L engine and E4OD transmission, so it very likely uses the same computer and circuits, but routing, connector locations and sometimes colors can differ. Confirm with a meter before connecting anything ([connector.md](connector.md)).
 
-## The wires the reader uses
+## Seen on the motorhome (2026-12-03)
+
+From a photo of the van's self-test connector (red 6-cavity body in a black shell, next to the battery) and the owner's check:
+
+| Wire | Color on the van | Status |
+|---|---|---|
+| STO / CHECK ENGINE light | pink/light green | **Confirmed by the owner** |
+| Data link | pink/light blue | **Confirmed by the owner** |
+| Data link | tan/orange | Seen in the photo; confirm in good light |
+| Signal return | gray/red | Seen in the photo; confirm with the meter (under ~5 Ω to ground, key off) |
+| Fuel pump lead | light blue/orange | Seen in the photo |
+| STI, in the separate gray one-wire plug | white/purple | Seen in the photo |
+
+The van matches the pickup diagram so far, including the data link pair, so **the van has the data link wired** (Gate 1 in [plan-android-tablet.md](plan-android-tablet.md)). Not yet done on the van: the meter checks, the paperclip test, and the 0–5 V check on the two data wires before the MAX485 is ever connected.
+
+## The wires the reader uses (pickup diagram)
 
 | What | Computer pin | Color | Ford circuit |
 |---|---|---|---|
@@ -18,7 +33,7 @@ Transcribed from *1994 Engine Performance Wiring Diagrams – Truck*, Fig. 21, "
 
 Both data pins are printed "DATA"; the +/− labels aren't legible on the copy used. The diagram shows the self-test connector as the **Data Link Connector**, on a bracket at the left rear of the engine compartment. The cavity numbers aren't legible, so match wires by color and confirm with the meter.
 
-**Check on the van:** if the 6-cavity connector has **tan/orange** and **pink/light blue** wires, the van has the data link wired ([plan-android-tablet.md](plan-android-tablet.md), Phase 2, Gate 1).
+**Checked on the van (2026-12-03):** the connector has the pink/light blue data wire (owner confirmed) and a tan/orange wire (seen in the photo), so the van has the data link wired. See the section above.
 
 ## The CHECK ENGINE light
 

@@ -7,7 +7,7 @@
 The plan is a single web page that runs in Chrome on an Android tablet and reads the EEC-IV self-test codes of the 1994 E-350 motorhome (7.5L 460). It talks to the same Arduino Nano reader as the laptop version, over USB or Bluetooth. Live data comes later, and only if a check on the motorhome shows it can be done.
 
 - **Phase 1 (committed):** codes on the tablet. That covers the key-on and memory codes, the engine-running test with big on-screen and audible prompts, erasing codes, the wiggle test, a code lookup and a saved history.
-- **Phase 2 (gated):** live data. The 1994 7.5L pickup diagram shows the computer's data link wired to the self-test connector, so **Gate 1 probably passes**: the computer's own data link is the likely route. Still to confirm on the van, and the data link's message format still has to be learned. Tapping sensor signals directly stays as the fallback.
+- **Phase 2 (gated):** live data. The 1994 7.5L pickup diagram shows the computer's data link wired to the self-test connector, and **Gate 1 passed on the van (2026-12-03)**: its self-test connector has the pink/light blue data wire (owner confirmed) and a tan/orange wire (seen in a photo). The computer's own data link is the main route; its message format still has to be learned. Tapping sensor signals directly stays as the fallback.
 - **Why a web page:** Chrome for Android added the Web Serial API in version 148 ([Notebookcheck](https://www.notebookcheck.net/Chrome-148-Beta-for-Android-adds-Web-Serial-SharedWorker-support.1269721.0.html)), so a page can talk to the Nano with no app to install. The same page also works on a Windows laptop in Chrome or Edge.
 
 ## What carries over and what changes
@@ -95,7 +95,7 @@ The 1994 7.5L pickup wiring diagram shows a data pair from the computer (pin 9, 
 
 **Decision gates:**
 
-1. **Gate 1, look at the test connector: probably passes.** The 1994 7.5L pickup diagram shows the data pair wired. On the van, confirm a tan/orange and a pink/light blue wire in the 6-cavity connector. If both are there, go to Gate 2. If the van turns out not to have them, skip to Path B.
+1. **Gate 1, look at the test connector: passed (2026-12-03).** The van's connector has the pink/light blue data wire (owner confirmed) and a tan/orange wire (seen in a photo), matching the pickup diagram. Next: confirm tan/orange in good light, and measure both data wires to ground with the key on (must be 0–5 V) before Gate 2.
 2. **Gate 2, does the computer answer?**
     1. Look up the computer's catalog code (from its label) on EECTuning and in the open-source projects' notes. Does it have the CART chip?
     2. With the MAX485 on the breadboard, send the doncreat0r-style handshake at 2400, 4800, 9600 and 19200 baud (8N2 as well as 8N1), in both A/B polarities. Remember it's request/response: silence on a passive listen proves nothing.

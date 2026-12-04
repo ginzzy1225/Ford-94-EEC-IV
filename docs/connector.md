@@ -23,17 +23,17 @@ In the book's wiring diagram, the CHECK ENGINE bulb sits between the key-on 12 V
 
 ## Wire colors to look for
 
-From the 1994 7.5L **pickup** wiring diagram ([pinout-1994-7.5L.md](pinout-1994-7.5L.md)). No van-specific diagram has been found yet, so treat these as what to expect, then confirm with the meter:
+From the 1994 7.5L **pickup** wiring diagram ([pinout-1994-7.5L.md](pinout-1994-7.5L.md)). **On the motorhome (2026-12-03)** the owner confirmed pink/light green (STO) and pink/light blue (data); the others match the diagram in a photo, with the meter checks still to do:
 
-| Wire | Color (circuit) |
-|---|---|
-| STI, in the separate one-wire plug | white/purple (209) |
-| STO / CHECK ENGINE light | pink/light green (658) |
-| Signal return | gray/red (359) |
-| Fuel pump lead | light blue/orange (926) |
-| Data link pair | tan/orange (914) and pink/light blue (915) |
+| Wire | Color (circuit) | On the van |
+|---|---|---|
+| STI, in the separate one-wire plug | white/purple (209) | seen in photo (gray one-wire plug) |
+| STO / CHECK ENGINE light | pink/light green (658) | **confirmed** |
+| Signal return | gray/red (359) | seen in photo |
+| Fuel pump lead | light blue/orange (926) | seen in photo |
+| Data link pair | tan/orange (914) and pink/light blue (915) | pink/light blue **confirmed**; tan/orange seen in photo |
 
-On the pickup, this connector sits on a bracket at the left rear of the engine compartment, and the diagram calls it the Data Link Connector. If the van's connector has the tan/orange and pink/light blue wires, it has the data link that live data would need.
+On the pickup, this connector sits on a bracket at the left rear of the engine compartment, and the diagram calls it the Data Link Connector. On the motorhome it's a red 6-cavity body in a black shell, next to the battery, with the gray one-wire STI plug beside it. It has the data link pair, so live data over the data link is possible in principle.
 
 Colors can differ between pickup and van, and a previous owner may have moved wires. If the colors and the meter disagree, believe the meter.
 
